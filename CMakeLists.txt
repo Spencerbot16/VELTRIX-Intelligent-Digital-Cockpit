@@ -28,6 +28,7 @@ qt_add_qml_module(veltrix
         qml/Main.qml
         qml/components/Gauge.qml
         qml/components/VehicleSimulation.qml
+        qml/components/LightingControls.qml
 )
 
 target_link_libraries(veltrix

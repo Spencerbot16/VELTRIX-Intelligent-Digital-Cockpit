@@ -54,8 +54,17 @@ Window {
             }
 
             Item {
-                width: Math.max(10, parent.width - 500)
+                width: Math.max(10, parent.width - 760)
                 height: 1
+            }
+
+            // HEADLIGHT CONTROLS
+            LightingControls {
+                lightingMode: vehicleSimulation.lightingMode
+
+                onCycleRequested: {
+                    vehicleSimulation.cycleHeadlights()
+                }
             }
 
             // LIVE CLOCK
@@ -79,6 +88,7 @@ Window {
                 font.pixelSize: 20
                 font.bold: true
             }
+
 
             // OUTSIDE TEMPERATURE
             Text {
@@ -218,7 +228,7 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
                     anchors.topMargin: 25
-                    spacing: 12
+                    spacing: 8
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -227,6 +237,143 @@ Window {
                         font.pixelSize: 11
                         font.letterSpacing: 3
                     }
+
+                    
+                    // TURN INDICATORS AND HAZARD LIGHTS
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 22
+
+                        // LEFT INDICATOR
+                        Rectangle {
+                            width: 48
+                            height: 36
+                            radius: 7
+
+                            color: vehicleSimulation.leftIndicatorActive
+                                   && vehicleSimulation.indicatorFlashOn
+                                   ? "#173D2E" : "#101A27"
+
+                            border.color:
+                                vehicleSimulation.leftIndicatorActive
+                                ? "#286B4D" : "#26374A"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "◀"
+
+                                color:
+                                    vehicleSimulation.leftIndicatorActive
+                                    && vehicleSimulation.indicatorFlashOn
+                                    ? "#55F0A5" : "#52677F"
+
+                                font.pixelSize: 23
+                                font.bold: true
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: {
+                                    vehicleSimulation.setIndicator("LEFT")
+                                }
+                            }
+                        }
+
+                        
+                        // HAZARD LIGHT BUTTON
+                        Rectangle {
+                            width: 75
+                            height: 36
+                            radius: 7
+
+                            color: vehicleSimulation.hazardLightsActive
+                                   && vehicleSimulation.indicatorFlashOn
+                                   ? "#70252D" : "#25151B"
+
+                            border.color:
+                                vehicleSimulation.hazardLightsActive
+                                ? "#FF5C5C" : "#65313A"
+
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: 25
+                                height: 23
+
+                                
+                            onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+
+                        // White-filled triangle with red outline
+                        ctx.beginPath()
+                        ctx.moveTo(width / 2, 1)
+                        ctx.lineTo(width - 1, height - 2)
+                        ctx.lineTo(1, height - 2)
+                        ctx.closePath()
+
+                        ctx.fillStyle = "#FFFFFF"
+                        ctx.fill()
+
+                        ctx.lineWidth = 2.5
+                        ctx.strokeStyle = "#E53945"
+                        ctx.stroke()
+                    }
+
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: {
+                                    vehicleSimulation.setHazardLights()
+                                }
+                            }
+                        }
+
+
+                        // RIGHT INDICATOR
+                        Rectangle {
+                            width: 48
+                            height: 36
+                            radius: 7
+
+                            color: vehicleSimulation.rightIndicatorActive
+                                   && vehicleSimulation.indicatorFlashOn
+                                   ? "#173D2E" : "#101A27"
+
+                            border.color:
+                                vehicleSimulation.rightIndicatorActive
+                                ? "#286B4D" : "#26374A"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "▶"
+
+                                color:
+                                    vehicleSimulation.rightIndicatorActive
+                                    && vehicleSimulation.indicatorFlashOn
+                                    ? "#55F0A5" : "#52677F"
+
+                                font.pixelSize: 23
+                                font.bold: true
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: {
+                                    vehicleSimulation.setIndicator("RIGHT")
+                                }
+                            }
+                        }
+                    }
+
+                    
+
 
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -372,7 +519,7 @@ Window {
                 // GEAR AND SPEED LIMIT
                 Row {
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 24
+                    anchors.bottomMargin: 12
                     anchors.horizontalCenter: parent.horizontalCenter
 
                     spacing: 65
@@ -390,10 +537,62 @@ Window {
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "D"
+                            text: vehicleSimulation.gear
                             color: "#FFFFFF"
                             font.pixelSize: 35
                             font.bold: true
+                        }
+
+                        // INTERACTIVE GEAR SELECTOR
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 6
+
+                            Repeater {
+                                model: vehicleSimulation.availableGears
+
+                                delegate: Rectangle {
+                                    id: gearButton
+
+                                    required property string modelData
+
+                                    width: 30
+                                    height: 27
+                                    radius: 5
+
+                                    color: vehicleSimulation.gear === modelData
+                                           ? "#173F62" : "#101A27"
+
+                                    border.color:
+                                        vehicleSimulation.gear === modelData
+                                        ? "#42A5FF" : "#26374A"
+
+                                    Text {
+                                        anchors.centerIn: parent
+
+                                        text: gearButton.modelData
+
+                                        color:
+                                            vehicleSimulation.gear
+                                            === gearButton.modelData
+                                            ? "#66B8FF" : "#8297B0"
+
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+
+                                        onClicked: {
+                                            vehicleSimulation.setGear(
+                                                gearButton.modelData
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -580,7 +779,7 @@ Window {
                 color: "#596D84"
                 font.pixelSize: 10
                 font.letterSpacing: 2
-}
+            }
         }
     }
 }

@@ -12,7 +12,6 @@ Item {
     property real speed: 86
     property real rpm: 2400
     property real fuel: 72
-    // Odometer
     property real odometer: 24850.0
     property real coolant: 90
     property real outsideTemperature: 24
@@ -25,12 +24,101 @@ Item {
 
     // Vehicle state
     property string drivingMode: "COMFORT"
+    property string gear: "D"
     property bool highPhase: false
     property bool running: true
+   
+    // Vehicle lighting states
+    property string lightingMode: "OFF"
+
+    readonly property var availableLightingModes: [
+    "OFF",
+    "PARKING",
+    "LOW BEAM",
+    "HIGH BEAM"
+]
+    
+    // Turn indicator states
+    property bool leftIndicatorActive: false
+    property bool rightIndicatorActive: false
+    property bool indicatorFlashOn: false
+    property bool hazardLightsActive: false
+
+    // Available transmission gears
+    readonly property var availableGears: ["P", "R", "N", "D"]
 
     // Warning states
     readonly property bool lowFuel: fuel <= 15
     readonly property bool coolantWarning: coolant >= 105
+
+    // Change transmission gear
+    function setGear(selectedGear) {
+        if (availableGears.indexOf(selectedGear) === -1) {
+            return
+        }
+
+        gear = selectedGear
+
+        if (gear === "P" || gear === "N") {
+            targetSpeed = 0
+            targetRpm = 850
+        } else if (gear === "R") {
+            targetSpeed = 15
+            targetRpm = 1400
+        } else if (gear === "D") {
+            applyDrivingMode()
+        }
+    }
+
+    // Cycle through vehicle lighting modes
+function cycleHeadlights() {
+    var currentIndex =
+        availableLightingModes.indexOf(lightingMode)
+
+    var nextIndex =
+        (currentIndex + 1) % availableLightingModes.length
+
+    lightingMode = availableLightingModes[nextIndex]
+}
+
+    // Control turn indicators
+function setIndicator(side) {
+    if (side !== "LEFT" && side !== "RIGHT") {
+        return
+    }
+
+    // Selecting a direction cancels hazard mode
+    if (hazardLightsActive) {
+        hazardLightsActive = false
+        leftIndicatorActive = (side === "LEFT")
+        rightIndicatorActive = (side === "RIGHT")
+        return
+    }
+
+    if (side === "LEFT") {
+        leftIndicatorActive = !leftIndicatorActive
+        rightIndicatorActive = false
+    } else {
+        rightIndicatorActive = !rightIndicatorActive
+        leftIndicatorActive = false
+    }
+
+    if (!leftIndicatorActive && !rightIndicatorActive) {
+        indicatorFlashOn = false
+    }
+}
+
+// Toggle hazard lights
+function setHazardLights() {
+    hazardLightsActive = !hazardLightsActive
+
+    leftIndicatorActive = hazardLightsActive
+    rightIndicatorActive = hazardLightsActive
+
+    if (!hazardLightsActive) {
+        indicatorFlashOn = false
+    }
+}
 
     // Set driving behaviour
     function applyDrivingMode() {
@@ -55,7 +143,10 @@ Item {
         }
 
         drivingMode = mode
-        applyDrivingMode()
+
+        if (gear === "D") {
+            applyDrivingMode()
+        }
     }
 
     // Smooth simulation updates
@@ -81,7 +172,7 @@ Item {
 
             // Accumulate travelled distance
             simulation.odometer +=
-                simulation.speed * 0.05 / 3600     
+                simulation.speed * 0.05 / 3600
 
             // Simulated fuel consumption while moving
             if (simulation.speed > 1 && simulation.fuel > 0) {
@@ -100,14 +191,41 @@ Item {
         repeat: true
 
         onTriggered: {
-            simulation.highPhase = !simulation.highPhase
-            simulation.applyDrivingMode()
+            if (simulation.gear === "D") {
+                simulation.highPhase = !simulation.highPhase
+                simulation.applyDrivingMode()
+
+            } else if (simulation.gear === "R") {
+                simulation.targetSpeed = 15
+                simulation.targetRpm = 1400
+
+            } else {
+                simulation.targetSpeed = 0
+                simulation.targetRpm = 850
+            }
 
             simulation.targetOutsideTemperature =
                 22 + Math.random() * 7
 
             simulation.targetCoolant =
                 88 + Math.random() * 5
+        }
+    }
+
+    // Turn indicator flashing
+    Timer {
+        interval: 500
+
+        running: simulation.running &&
+         (simulation.leftIndicatorActive ||
+          simulation.rightIndicatorActive ||
+          simulation.hazardLightsActive)
+        
+        repeat: true
+
+        onTriggered: {
+            simulation.indicatorFlashOn =
+                !simulation.indicatorFlashOn
         }
     }
 }

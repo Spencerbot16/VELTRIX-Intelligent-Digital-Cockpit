@@ -1,3 +1,4 @@
 module Veltrix.Components
 Gauge 1.0 Gauge.qml
 VehicleSimulation 1.0 VehicleSimulation.qml
+LightingControls 1.0 LightingControls.qml
